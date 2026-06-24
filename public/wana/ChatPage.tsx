@@ -2,11 +2,19 @@ import { useState } from "react";
 import "./chat.css";
 import { sendMessage, type ChatMessage } from "./wanaaiService";
 
+type ChatEntry = {
+  role: "user" | "assistant";
+  content: string;
+};
+
+const FALLBACK_REPLY =
+  "Estou com uma pequena dificuldade técnica de momento, mas continuo aqui contigo. Tenta reformular a tua pergunta ou configura uma chave válida no ficheiro .env para respostas mais completas.";
+
 export default function ChatPage() {
   const [message, setMessage] = useState("");
-  const [response, setResponse] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
+  const [conversation, setConversation] = useState<ChatEntry[]>([]);
 
   const handleSendMessage = async () => {
     const trimmedMessage = message.trim();
@@ -18,19 +26,37 @@ export default function ChatPage() {
     // A solução foi ligar este ecrã ao `wanaaiService`, que já trata da
     // chamada à API do modelo e do fallback quando a chave ainda não existe.
     setIsLoading(true);
+    setConversation((prev) => [
+      ...prev,
+      { role: "user", content: trimmedMessage },
+    ]);
 
     try {
       const reply = await sendMessage(chatHistory, trimmedMessage);
-      setResponse(reply);
+      const safeReply =
+        typeof reply === "string" && reply.trim() ? reply : FALLBACK_REPLY;
+
       setChatHistory((prev) => [
         ...prev,
         { role: "user", content: trimmedMessage },
-        { role: "assistant", content: reply },
+        { role: "assistant", content: safeReply },
+      ]);
+      setConversation((prev) => [
+        ...prev,
+        { role: "assistant", content: safeReply },
       ]);
       setMessage("");
     } catch (error) {
       console.error("Erro:", error);
-      setResponse("Desculpa, ocorreu um erro ao tentar falar com a Wana.");
+      // Se acontecer algum erro inesperado no ecrã, mostramos uma resposta
+      // de apoio em vez de dar a sensação de que o botão deixou de funcionar.
+      setConversation((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content: FALLBACK_REPLY,
+        },
+      ]);
     } finally {
       setIsLoading(false);
     }
@@ -57,8 +83,17 @@ export default function ChatPage() {
       </button>
 
       <div>
-        <strong>Resposta:</strong>
-        <p>{response}</p>
+        <strong>Histórico:</strong>
+        {conversation.length === 0 ? (
+          <p>A conversa vai aparecer aqui.</p>
+        ) : (
+          conversation.map((entry, index) => (
+            <p key={`${entry.role}-${index}`}>
+              <strong>{entry.role === "user" ? "Tu" : "Wana"}:</strong>{" "}
+              {entry.content}
+            </p>
+          ))
+        )}
       </div>
     </div>
   );

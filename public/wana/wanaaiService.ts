@@ -5,8 +5,13 @@
 
 
 const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const GROQ_API_KEY = import.meta.env.VITE_GROQ_API_KEY || '';
+const rawGroqApiKey = import.meta.env.VITE_GROQ_API_KEY || '';
+const GROQ_API_KEY = rawGroqApiKey.trim();
 const GROQ_MODEL = 'openai/gpt-oss-120b';
+const hasValidGroqApiKey =
+  GROQ_API_KEY.length > 0 &&
+  GROQ_API_KEY !== 'a_tua_chave_aqui' &&
+  GROQ_API_KEY !== 'coloca_a_tua_chave_aqui';
 
 const WANA_SYSTEM_PROMPT = `Chamas-te Wana, a assistente inteligente da plataforma Kiwana de Angola.
 És especialista em educação, carreiras, bolsas de estudo e cursos em Angola e no mundo.
@@ -26,7 +31,11 @@ export async function sendMessage(
   messages: ChatMessage[],
   userMessage: string
 ): Promise<string> {
-  if (!GROQ_API_KEY) {
+  // Sem uma chave real do Groq, não vale a pena tentar chamar a API.
+  // Antes, o projeto lia o texto de exemplo do `.env` como se fosse uma chave
+  // verdadeira, fazia um pedido inválido e o botão parecia "não abrir" ou ficar
+  // preso. Agora, nesses casos, responde logo com o modo demo.
+  if (!hasValidGroqApiKey) {
     return simulateWanaResponse(userMessage);
   }
 
