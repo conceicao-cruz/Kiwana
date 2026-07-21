@@ -32,6 +32,10 @@ export default function ChatPage() {
     ]);
 
     try {
+      console.info("[WanaChatPage] A enviar mensagem para o servico WanaAI.", {
+        historyCount: chatHistory.length,
+        messageLength: trimmedMessage.length,
+      });
       const reply = await sendMessage(chatHistory, trimmedMessage);
       const safeReply =
         typeof reply === "string" && reply.trim() ? reply : FALLBACK_REPLY;
@@ -47,7 +51,7 @@ export default function ChatPage() {
       ]);
       setMessage("");
     } catch (error) {
-      console.error("Erro:", error);
+      console.error("[WanaChatPage] Erro inesperado ao enviar mensagem.", error);
       // Se acontecer algum erro inesperado no ecrã, mostramos uma resposta
       // de apoio em vez de dar a sensação de que o botão deixou de funcionar.
       setConversation((prev) => [
