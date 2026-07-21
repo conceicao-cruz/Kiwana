@@ -46,10 +46,10 @@ export async function sendMessage(
       ...messages,
       { role: 'user', content: userMessage },
     ],
-    temperature: 0.7,
+    temperature: 1,
     top_p: 1,
     reasoning_effort: 'medium',
-    max_completion_tokens: 1024,
+    max_completion_tokens: 2048,
     stream: false,
     stop: null,
   };
